@@ -1,82 +1,68 @@
 <template>
   <div class="component">
     <div class="header">
-      <h2>Attendance & Leave Management</h2>
-      <div class="auth">
-        <span v-if="isLoggedIn" class="welcome">Welcome, Admin!</span>
-        <button class="btn btn-primary" @click="toggleLogin">{{ isLoggedIn?'Logout':'Login' }}</button>
-      </div>
+      <h2>Time Off Dashboard</h2>
+      <button class="btn btn-primary" @click="toggleLogin">
+        {{ isLoggedIn ? 'Logout' : 'Login' }}
+      </button>
     </div>
     
     <div v-if="isLoggedIn">
       <div class="stats">
         <div class="stat">
-          <div class="stat-value">{{ totalEmployees }}</div>
-          <div class="stat-label">Total Employees</div>
+          <div class="stat-value">{{ timeOffs.length }}</div>
+          <div class="stat-label">Total Requests</div>
         </div>
         <div class="stat">
-          <div class="stat-value">{{ approvedRequests }}</div>
-          <div class="stat-label">Approved Leave</div>
+          <div class="stat-value">{{ approvedCount }}</div>
+          <div class="stat-label">Approved</div>
         </div>
         <div class="stat">
-          <div class="stat-value">{{ pendingRequests }}</div>
-          <div class="stat-label">Pending Leave</div>
+          <div class="stat-value">{{ pendingCount }}</div>
+          <div class="stat-label">Pending</div>
         </div>
       </div>
       
-      <div class="employee-cards">
-        <div v-for="employee in attendanceData" :key="employee.employeeId" class="card">
-          <div class="card-header">
-            <strong>{{ employee.name }}</strong>
-            <span class="employee-id">ID: {{ employee.employeeId }}</span>
+      <div class="requests">
+        <div v-for="req in timeOffs" :key="req.id" class="request" :class="req.status">
+          <div class="req-info">
+            <strong>{{ req.name }}</strong> ({{ req.department }})
+            <div class="req-details">{{ req.days }} days - {{ req.reason }}</div>
           </div>
-          <div class="card-body">
-            <div class="attendance">
-              <h4>Last 5 Days Attendance:</h4>
-              <div v-for="day in employee.attendance" :key="day.date" class="day" :class="day.status.toLowerCase()">
-                {{ formatDate(day.date) }}: {{ day.status }}
-              </div>
-            </div>
-            <div class="leave">
-              <h4>Leave Requests:</h4>
-              <div v-for="leave in employee.leaveRequests" :key="leave.date" class="leave-item" :class="leave.status.toLowerCase()">
-                {{ formatDate(leave.date) }} - {{ leave.reason }} ({{ leave.status }})
-              </div>
-            </div>
-          </div>
+          <span class="req-status">{{ req.status }}</span>
         </div>
       </div>
     </div>
     
     <div v-else class="login-message">
-      <h3>Please login to view attendance data</h3>
+      <h3>Please login to view dashboard</h3>
       <p>Use admin / password123</p>
     </div>
   </div>
 </template>
 
 <script>
-import attendanceData from '../store/attendance.json'
-
 export default {
   data() {
     return {
-      isLoggedIn: true, 
-      attendanceData: attendanceData.attendanceAndLeave
+      isLoggedIn: true,
+      timeOffs: [
+        {id:1, name:'Sibongile Nkosi', department:'Development', days:5, reason:'Vacation', status:'approved'},
+        {id:2, name:'Lungile Moyo', department:'HR', days:3, reason:'Sick Leave', status:'pending'},
+        {id:3, name:'Thabo Molefe', department:'QA', days:7, reason:'Family Event', status:'approved'},
+        {id:4, name:'Keshav Naidoo', department:'Sales', days:2, reason:'Doctor', status:'approved'},
+        {id:5, name:'Zanele Khumalo', department:'Marketing', days:10, reason:'Holiday', status:'pending'},
+        {id:6, name:'Sipho Zulu', department:'Design', days:4, reason:'Personal', status:'approved'},
+        {id:7, name:'Naledi Moeketsi', department:'IT', days:1, reason:'Emergency', status:'approved'},
+        {id:8, name:'Farai Gumbo', department:'Marketing', days:6, reason:'Training', status:'denied'},
+        {id:9, name:'Karabo Dlamini', department:'Finance', days:3, reason:'Medical', status:'approved'},
+        {id:10, name:'Fatima Patel', department:'Support', days:8, reason:'Maternity', status:'pending'}
+      ]
     }
   },
   computed: {
-    totalEmployees() { return this.attendanceData.length },
-    approvedRequests() {
-      return this.attendanceData.reduce((total, emp) => {
-        return total + emp.leaveRequests.filter(l => l.status === 'Approved').length
-      }, 0)
-    },
-    pendingRequests() {
-      return this.attendanceData.reduce((total, emp) => {
-        return total + emp.leaveRequests.filter(l => l.status === 'Pending').length
-      }, 0)
-    }
+    approvedCount() { return this.timeOffs.filter(r => r.status === 'approved').length },
+    pendingCount() { return this.timeOffs.filter(r => r.status === 'pending').length }
   },
   methods: {
     toggleLogin() {
@@ -87,10 +73,6 @@ export default {
         const password = prompt('Password:')
         this.isLoggedIn = (username === 'admin' && password === 'password123')
       }
-    },
-    formatDate(dateStr) {
-      const date = new Date(dateStr)
-      return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
     }
   }
 }
@@ -100,26 +82,17 @@ export default {
 .component { background:#1a1a2e; padding:1rem; border-radius:8px; }
 .header { display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; }
 h2 { color:#b19cd9; }
-.auth { display:flex; align-items:center; gap:1rem; }
-.welcome { color:#b19cd9; }
 .stats { display:flex; gap:2rem; margin:2rem 0; justify-content:center; }
-.stat { text-align:center; min-width:120px; }
+.stat { text-align:center; min-width:100px; }
 .stat-value { font-size:2rem; color:#b19cd9; font-weight:bold; }
 .stat-label { color:#a0a0c0; font-size:0.9rem; }
-.employee-cards { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:1rem; margin-top:1rem; }
-.card { background:#2d2d44; border-radius:8px; overflow:hidden; }
-.card-header { background:#39395c; padding:1rem; display:flex; justify-content:space-between; }
-.card-body { padding:1rem; }
-.attendance, .leave { margin-bottom:1rem; }
-.attendance h4, .leave h4 { color:#b19cd9; margin-bottom:0.5rem; font-size:0.9rem; }
-.day, .leave-item { padding:0.25rem 0; font-size:0.85rem; }
-.day.present { color:#4caf50; }
-.day.absent { color:#f44336; }
-.leave-item.approved { color:#4caf50; }
-.leave-item.pending { color:#ffc107; }
-.leave-item.denied { color:#f44336; }
-.employee-id { color:#a0a0c0; font-size:0.8rem; }
-.login-message { text-align:center; padding:3rem; }
+.requests { margin-top:1rem; }
+.request { padding:1rem; margin:0.5rem 0; border-radius:4px; display:flex; justify-content:space-between; align-items:center; }
+.request.approved { background:rgba(76,175,80,0.2); color:#4caf50; }
+.request.pending { background:rgba(255,193,7,0.2); color:#ffc107; }
+.request.denied { background:rgba(244,67,54,0.2); color:#f44336; }
+.req-details { font-size:0.85rem; color:#a0a0c0; margin-top:0.25rem; }
+.req-status { font-weight:bold; text-transform:uppercase; }
+.login-message { text-align:center; padding:2rem; color:#a0a0c0; }
 .login-message h3 { color:#b19cd9; margin-bottom:1rem; }
-.login-message p { color:#a0a0c0; }
 </style>
